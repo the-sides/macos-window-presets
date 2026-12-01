@@ -58,10 +58,7 @@ final class WindowPresetsApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
             saveMenu.addItem(item(displayLabel(display, among: displays),
                                   action: available ? #selector(capture(_:)) : nil, value: display.uuid))
         }
-        let save = item("Save Preset…")
-        save.submenu = saveMenu
-        save.isEnabled = saveMenu.items.contains(where: \.isEnabled)
-        menu.addItem(save)
+        addSubmenu("Save Preset…", saveMenu, enabled: saveMenu.items.contains(where: \.isEnabled))
 
         let presets: [Preset]
         do {
@@ -89,15 +86,15 @@ final class WindowPresetsApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                    action: available ? #selector(apply(_:)) : nil, value: preset.id))
             deleteMenu.addItem(item(label, action: #selector(deletePreset(_:)), value: preset.id))
         }
-        let apply = item("Apply Preset")
-        apply.submenu = applyMenu
-        apply.isEnabled = true
-        menu.addItem(apply)
+        addSubmenu("Apply Preset", applyMenu)
+        addSubmenu("Delete Preset…", deleteMenu)
+    }
 
-        let delete = item("Delete Preset…")
-        delete.submenu = deleteMenu
-        delete.isEnabled = true
-        menu.addItem(delete)
+    private func addSubmenu(_ title: String, _ submenu: NSMenu, enabled: Bool = true) {
+        let parent = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        parent.submenu = submenu
+        parent.isEnabled = enabled
+        menu.addItem(parent)
     }
 
     private func item(_ title: String, action: Selector? = nil, value: Any? = nil) -> NSMenuItem {
