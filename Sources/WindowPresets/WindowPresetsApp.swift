@@ -1,5 +1,6 @@
 import AppKit
 import ApplicationServices
+import Carbon
 
 @main
 final class WindowPresetsApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
@@ -10,6 +11,9 @@ final class WindowPresetsApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         .appendingPathComponent("presets.json"))
     private var statusItem: NSStatusItem?
     private var busy = false
+    private var menuIsOpen = false
+    private var shortcut: EventHotKeyRef?
+    private var shortcutHandler: EventHandlerRef?
 
     static func main() {
         let app = NSApplication.shared
@@ -25,12 +29,56 @@ final class WindowPresetsApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let image = NSImage(systemSymbolName: "rectangle.on.rectangle", accessibilityDescription: "Window Presets")
         image?.isTemplate = true
         item.button?.image = image
-        item.button?.toolTip = "Window Presets"
+        item.button?.toolTip = registerShortcut() ? "Window Presets (⌃⌥⌘W)" : "Window Presets"
         item.button?.setAccessibilityLabel("Window Presets")
         menu.delegate = self
         menu.autoenablesItems = false
         item.menu = menu
         statusItem = item
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        if let shortcut { UnregisterEventHotKey(shortcut) }
+        if let shortcutHandler { RemoveEventHandler(shortcutHandler) }
+    }
+
+    func menuWillOpen(_ menu: NSMenu) {
+        menuIsOpen = true
+    }
+
+    func menuDidClose(_ menu: NSMenu) {
+        menuIsOpen = false
+    }
+
+    private func registerShortcut() -> Bool {
+        let target = GetApplicationEventTarget()
+        var eventType = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyReleased))
+        let context = Unmanaged.passUnretained(self).toOpaque()
+        let handlerStatus = InstallEventHandler(target, { _, _, context in
+            guard let context else { return OSStatus(eventNotHandledErr) }
+            let app = Unmanaged<WindowPresetsApp>.fromOpaque(context).takeUnretainedValue()
+            DispatchQueue.main.async { app.openMenuAtPointer() }
+            return noErr
+        }, 1, &eventType, context, &shortcutHandler)
+
+        guard handlerStatus == noErr else {
+            NSLog("Window Presets could not install the keyboard shortcut handler (%d).", handlerStatus)
+            return false
+        }
+        let hotKey = EventHotKeyID(signature: 0x57505253, id: 1) // WPRS
+        let status = RegisterEventHotKey(UInt32(kVK_ANSI_W), UInt32(controlKey | optionKey | cmdKey),
+                                         hotKey, target, UInt32(kEventHotKeyExclusive), &shortcut)
+        if status != noErr, let shortcutHandler {
+            RemoveEventHandler(shortcutHandler)
+            self.shortcutHandler = nil
+            NSLog("Window Presets could not register Control-Option-Command-W (%d).", status)
+        }
+        return status == noErr
+    }
+
+    private func openMenuAtPointer() {
+        guard !menuIsOpen, NSApp.modalWindow == nil else { return }
+        menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {

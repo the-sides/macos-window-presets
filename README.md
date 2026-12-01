@@ -16,6 +16,8 @@ The installer builds and opens `~/Applications/Window Presets.app`. From the app
 
 ## Save and apply a preset
 
+Use the menu bar icon or press **Control–Option–Command–W**. The shortcut opens the menu next to the pointer on either display, including when the menu bar only appears on the primary display.
+
 1. Arrange the windows on the monitor you want to save.
 2. Choose **Save Preset…**, pick that display, then name the layout.
 3. To restore it, choose **Apply Preset** and select the named layout. The result reports any windows the app could not match or resize.
