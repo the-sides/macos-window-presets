@@ -256,6 +256,7 @@ final class WindowPresetsApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         performOnDisplay(preset.displayUUID) { display, displays, windows in
             Desktop.restore(preset, display: display, displays: displays, windows: windows)
         } completion: { result in
+            guard result.restored != preset.windows.count || result.displaysChanged else { return }
             var details = ["Restored \(result.restored) of \(preset.windows.count) windows."]
             if !result.unmatched.isEmpty {
                 details.append("No safe match on the saved display: \(self.appList(result.unmatched)).")
