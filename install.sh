@@ -1,0 +1,21 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+
+app="$HOME/Applications/Window Presets.app"
+staging="$(mktemp -d)"
+trap 'rm -rf "$staging"' EXIT
+bundle="$staging/Window Presets.app"
+
+swift build -c release
+binary_dir="$(swift build -c release --show-bin-path)"
+mkdir -p "$bundle/Contents/MacOS"
+install -m 755 "$binary_dir/window-presets" "$bundle/Contents/MacOS/window-presets"
+install -m 644 Info.plist "$bundle/Contents/Info.plist"
+codesign --force --sign - "$bundle"
+
+mkdir -p "$HOME/Applications"
+pkill -x -f "$app/Contents/MacOS/window-presets" 2>/dev/null || true
+ditto "$bundle" "$app"
+open "$app"
+printf 'Installed Window Presets at %s\n' "$app"
