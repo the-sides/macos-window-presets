@@ -19,7 +19,14 @@ done
 iconutil -c icns -o "$bundle/Contents/Resources/AppIcon.icns" "$iconset"
 install -m 755 "$binary_dir/window-presets" "$bundle/Contents/MacOS/window-presets"
 install -m 644 Info.plist "$bundle/Contents/Info.plist"
-codesign --force --sign - "$bundle"
+signing_identity="${WINDOW_PRESETS_SIGN_IDENTITY:--}"
+codesign --force --sign "$signing_identity" "$bundle"
+
+if [ -d "$app" ] && diff -qr "$app" "$bundle" >/dev/null; then
+    open "$app"
+    printf 'Window Presets is already up to date at %s\n' "$app"
+    exit 0
+fi
 
 mkdir -p "$HOME/Applications"
 pkill -x -f "$app/Contents/MacOS/window-presets" 2>/dev/null || true

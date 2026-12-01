@@ -12,7 +12,9 @@ cd macos-window-presets
 ./install.sh
 ```
 
-The installer builds and opens `~/Applications/Window Presets.app`. From the app’s menu bar icon, choose **Enable Accessibility…** and turn on **Window Presets** in System Settings. Enable it again if macOS asks after an update. To start using the app again after quitting or restarting, open it from your Applications folder.
+The installer builds and opens `~/Applications/Window Presets.app`. From the app’s menu bar icon, choose **Enable Accessibility…** and turn on **Window Presets** in System Settings. To start using the app again after quitting or restarting, open it from your Applications folder.
+
+If **Enable Accessibility…** is still shown after an update, remove the existing Window Presets entry with the minus button in Accessibility settings. Then use the plus button to add the current app from `~/Applications` and turn it on. The default ad-hoc signature can change with each new build. If you already have a trusted code-signing identity, set `WINDOW_PRESETS_SIGN_IDENTITY` to the same identity on each install so macOS can recognize updates.
 
 ## Save and apply a preset
 

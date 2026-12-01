@@ -163,8 +163,14 @@ final class WindowPresetsApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func requestPermission() {
+        guard !AXIsProcessTrusted() else { return }
+        guard confirm(
+            "Allow Window Presets to move windows",
+            "Enable Window Presets in Accessibility settings. If it already shows as enabled, remove that entry with the minus button, then use the plus button to add the current app from \(Bundle.main.bundlePath).",
+            button: "Open Accessibility Settings"
+        ) else { return }
         let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
-        guard !AXIsProcessTrustedWithOptions(options as CFDictionary) else { return }
+        _ = AXIsProcessTrustedWithOptions(options as CFDictionary)
         if let settings = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
             NSWorkspace.shared.open(settings)
         }
