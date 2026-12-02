@@ -177,14 +177,17 @@ final class WindowPresetsApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func performOnDisplay<T>(
-        _ uuid: String, operation: @escaping (Display, [Display], [Desktop.Window]) -> T,
+        _ uuid: String, showErrors: Bool = true, operation: @escaping (Display, [Display], [Desktop.Window]) -> T,
         completion: @escaping (T) -> Void
     ) {
         guard !busy else { return }
-        guard AXIsProcessTrusted() else { requestPermission(); return }
+        guard AXIsProcessTrusted() else {
+            if showErrors { requestPermission() }
+            return
+        }
         let displays = Desktop.displays()
         guard let display = Display.resolve(uuid, in: displays) else {
-            alert("Display unavailable", "Connect the saved display in extended desktop mode.")
+            if showErrors { alert("Display unavailable", "Connect the saved display in extended desktop mode.") }
             return
         }
         let apps = Desktop.applications()
@@ -196,7 +199,7 @@ final class WindowPresetsApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self.busy = false
                 if let result {
                     completion(result)
-                } else {
+                } else if showErrors {
                     self.alert("Displays changed", "Try again once the displays are connected and arranged.")
                 }
             }
@@ -252,27 +255,15 @@ final class WindowPresetsApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func apply(_ sender: NSMenuItem) {
-        guard let preset = selectedPreset(sender) else { return }
-        performOnDisplay(preset.displayUUID) { display, displays, windows in
+        guard let preset = selectedPreset(sender, showErrors: false) else { return }
+        performOnDisplay(preset.displayUUID, showErrors: false) { display, displays, windows in
             Desktop.restore(preset, display: display, displays: displays, windows: windows)
         } completion: { result in
             guard result.restored != preset.windows.count || result.displaysChanged else { return }
-            var details = ["Restored \(result.restored) of \(preset.windows.count) windows."]
-            if !result.unmatched.isEmpty {
-                details.append("No safe match on the saved display: \(self.appList(result.unmatched)).")
-            }
-            if !result.failed.isEmpty {
-                details.append("Couldn’t set the saved size or position: \(self.appList(result.failed)).")
-            }
-            if result.displaysChanged { details.append("Restore stopped because the display arrangement changed.") }
-            self.alert(preset.name, details.joined(separator: "\n\n"))
+            NSLog("Window Presets restored %d of %d windows (%d unmatched, %d failed, displays changed: %@).",
+                  result.restored, preset.windows.count, result.unmatched.count, result.failed.count,
+                  result.displaysChanged ? "yes" : "no")
         }
-    }
-
-    private func appList(_ apps: [String]) -> String {
-        Dictionary(grouping: apps, by: { $0 }).sorted { $0.key < $1.key }.map { name, group in
-            group.count == 1 ? name : "\(name) (\(group.count))"
-        }.joined(separator: ", ")
     }
 
     @objc private func deletePreset(_ sender: NSMenuItem) {
@@ -286,12 +277,12 @@ final class WindowPresetsApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    private func selectedPreset(_ sender: NSMenuItem) -> Preset? {
+    private func selectedPreset(_ sender: NSMenuItem, showErrors: Bool = true) -> Preset? {
         guard let id = sender.representedObject as? UUID else { return nil }
         do {
             return try store.load().first { $0.id == id }
         } catch {
-            alert("Couldn’t read presets", error.localizedDescription)
+            if showErrors { alert("Couldn’t read presets", error.localizedDescription) }
             return nil
         }
     }

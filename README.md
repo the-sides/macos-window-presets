@@ -22,7 +22,7 @@ Use the menu bar icon or press **Control–Option–Command–W**. The shortcut 
 
 1. Arrange the windows on the monitor you want to save.
 2. Choose **Save Preset…**, pick that display, then name the layout.
-3. To restore it, choose **Apply Preset** and select the named layout. An alert appears if the restore is incomplete. Successful restores are silent.
+3. To restore it, choose **Apply Preset** and select the named layout. The app restores the windows it can without showing a popup.
 
 Window Presets matches already-open windows by app, window identifier, and title. A single open window can also be matched by app alone when it was the app’s only window at capture. Windows on other displays are left alone, including any window you moved off the saved display. A disconnected display’s presets appear as **Unavailable**. Mirrored displays are unavailable because they share a desktop.
 
