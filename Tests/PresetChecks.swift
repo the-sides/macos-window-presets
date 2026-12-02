@@ -6,7 +6,7 @@ struct PresetChecks {
     static func main() throws {
         let checks = Self()
         checks.testFourAppRestoreTargetsOnlySavedDisplay()
-        checks.testWindowFromSavedPresetThatMovedToAnotherDisplayIsSkipped()
+        checks.testMovedWindowMatchesAcrossDisplaysWithoutClaimingSameAppWindow()
         checks.testChangedTitleCanMatchStableIdentifierAndOtherWindowsAreNotClaimedTwice()
         checks.testDuplicateTitlesAcrossMonitorsRemainAmbiguous()
         checks.testSingleWindowFallbackRequiresSingleWindowAtBothEnds()
@@ -26,18 +26,20 @@ struct PresetChecks {
         }
         let otherWindow = window("browser", title: "Personal", x: -1100)
         let preset = Preset.capture(name: "Work", display: wide, displays: displays, windows: savedWindows + [otherWindow])
-        let moved = apps.map { window($0, title: "Work", x: 500, width: 250) } + [otherWindow]
+        let moved = apps.enumerated().map { index, app in
+            window(app, title: "Work", x: index.isMultiple(of: 2) ? -1000 : 500, width: 250)
+        } + [otherWindow]
         expectEqual(preset.windows.count, 4)
-        expectEqual(preset.matches(display: wide, displays: displays, windows: moved), [0, 1, 2, 3])
+        expectEqual(preset.matches(windows: moved), [0, 1, 2, 3])
         expectEqual(preset.windows.map { wide.restoreFrame($0.relativeFrame) }, savedWindows.map(\.frame))
     }
 
-    func testWindowFromSavedPresetThatMovedToAnotherDisplayIsSkipped() {
+    func testMovedWindowMatchesAcrossDisplaysWithoutClaimingSameAppWindow() {
         let displays = [wide, laptop]
         let captured = [window("browser", title: "Work", x: 100), window("browser", title: "Personal", x: -1100)]
         let preset = Preset.capture(name: "Work", display: wide, displays: displays, windows: captured)
         let swapped = [window("browser", title: "Personal", x: 100), window("browser", title: "Work", x: -1100)]
-        expectEqual(preset.matches(display: wide, displays: displays, windows: swapped), [nil])
+        expectEqual(preset.matches(windows: swapped), [1])
     }
 
     func testChangedTitleCanMatchStableIdentifierAndOtherWindowsAreNotClaimedTwice() {
@@ -47,17 +49,17 @@ struct PresetChecks {
         let preset = Preset.capture(name: "Work", display: wide, displays: displays, windows: captured)
         let renamed = [window("editor", id: "personal", title: "Todo", x: 100),
                        window("editor", id: "work", title: "Draft", x: 800)]
-        expectEqual(preset.matches(display: wide, displays: displays, windows: renamed), [1, 0])
+        expectEqual(preset.matches(windows: renamed), [1, 0])
         let collision = [window("editor", id: "work", title: "Notes", x: 100)]
-        expectEqual(preset.matches(display: wide, displays: displays, windows: collision), [nil, nil])
+        expectEqual(preset.matches(windows: collision), [nil, nil])
     }
 
     func testDuplicateTitlesAcrossMonitorsRemainAmbiguous() {
         let displays = [wide, laptop]
         let windows = [window("browser", title: "New Tab", x: 100), window("browser", title: "New Tab", x: -1100)]
         let preset = Preset.capture(name: "Work", display: wide, displays: displays, windows: windows)
-        expectEqual(preset.matches(display: wide, displays: displays, windows: windows), [nil])
-        expectEqual(preset.matches(display: wide, displays: displays, windows: [windows[0]]), [nil])
+        expectEqual(preset.matches(windows: windows), [nil])
+        expectEqual(preset.matches(windows: [windows[0]]), [nil])
     }
 
     func testSingleWindowFallbackRequiresSingleWindowAtBothEnds() {
@@ -65,11 +67,11 @@ struct PresetChecks {
         let preset = Preset.capture(name: "Work", display: wide, displays: displays,
                                     windows: [window("editor", title: "Old title", x: 100)])
         let newWindow = window("editor", title: "New title", x: 200)
-        expectEqual(preset.matches(display: wide, displays: displays, windows: [newWindow]), [0])
-        expectEqual(preset.matches(display: wide, displays: displays,
-                                      windows: [newWindow, window("editor", x: -1100)]), [nil])
-        expectEqual(preset.matches(display: wide, displays: displays,
-                                      windows: [window("editor", title: "Old title", x: 100, adjustable: false)]), [nil])
+        expectEqual(preset.matches(windows: [newWindow]), [0])
+        expectEqual(preset.matches(
+            windows: [newWindow, window("editor", x: -1100)]), [nil])
+        expectEqual(preset.matches(
+            windows: [window("editor", title: "Old title", x: 100, adjustable: false)]), [nil])
     }
 
     func testDisconnectAndReconnectPreservesDisplayBindingAndOffsets() {

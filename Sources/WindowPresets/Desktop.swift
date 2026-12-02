@@ -98,7 +98,7 @@ struct Desktop {
     }
 
     static func restore(_ preset: Preset, display: Display, displays: [Display], windows: [Window]) -> RestoreResult {
-        let matches = preset.matches(display: display, displays: displays, windows: windows.map(\.snapshot))
+        let matches = preset.matches(windows: windows.map(\.snapshot))
         var result = RestoreResult()
         for (saved, match) in zip(preset.windows, matches) {
             guard hasSameDisplays(displays) else {
@@ -110,8 +110,7 @@ struct Desktop {
                 continue
             }
             let element = windows[match].element
-            guard !isExcluded(element), let current = frame(of: element),
-                  Display.owner(of: current, in: displays) == display else {
+            guard !isExcluded(element), let current = frame(of: element) else {
                 result.unmatched.append(saved.appName)
                 continue
             }

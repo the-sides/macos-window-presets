@@ -91,7 +91,7 @@ struct Preset: Codable {
         return Self(name: name, displayUUID: display.uuid, displayName: display.name, windows: saved)
     }
 
-    func matches(display: Display, displays: [Display], windows: [WindowSnapshot]) -> [Int?] {
+    func matches(windows: [WindowSnapshot]) -> [Int?] {
         let apps = Dictionary(grouping: windows.indices) { windows[$0].bundleID }
         let candidates = self.windows.map { saved -> Int? in
             guard let appWindows = apps[saved.bundleID] else { return nil }
@@ -113,8 +113,7 @@ struct Preset: Codable {
                 candidate = only
             }
 
-            guard let candidate, windows[candidate].isAdjustable,
-                  Display.owner(of: windows[candidate].frame, in: displays) == display else { return nil }
+            guard let candidate, windows[candidate].isAdjustable else { return nil }
             return candidate
         }
         let claims = Dictionary(grouping: candidates.compactMap { $0 }, by: { $0 })
